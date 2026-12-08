@@ -1,7 +1,7 @@
 // components/booking/BookingModal.tsx
 "use client";
 
-import { useState, useEffect } from "react";
+import { useState, useEffect, useCallback } from "react";
 import {
   X,
   Calendar,
@@ -12,15 +12,13 @@ import {
   Stethoscope,
   CheckCircle2,
   Sparkles,
+  AlertCircle,
 } from "lucide-react";
 import {
   BranchName,
   MORNING_SLOTS,
   EVENING_SLOTS,
   getRelativeDateString,
-  getBookedSlotsForBranchAndDate,
-  addAppointment,
-  AppointmentRecord,
 } from "@/lib/appointmentsStore";
 
 interface BookingModalProps {
@@ -28,6 +26,19 @@ interface BookingModalProps {
   onClose: () => void;
   defaultBranch?: BranchName;
   defaultTreatment?: string;
+}
+
+interface DBAppointment {
+  id: string;
+  bookingCode: string;
+  patientName: string;
+  phone: string;
+  branch: string;
+  treatment: string;
+  date: string;
+  timeSlot: string;
+  status: string;
+  notes?: string | null;
 }
 
 const TREATMENT_CHOICES = [
@@ -59,8 +70,11 @@ export default function BookingModal({
   const [notes, setNotes] = useState<string>("");
 
   const [bookedSlots, setBookedSlots] = useState<string[]>([]);
+  const [loadingSlots, setLoadingSlots] = useState<boolean>(false);
+  const [submitting, setSubmitting] = useState<boolean>(false);
+  const [errorMsg, setErrorMsg] = useState<string>("");
   const [confirmedBooking, setConfirmedBooking] =
-    useState<AppointmentRecord | null>(null);
+    useState<DBAppointment | null>(null);
 
   // Initialize dates safely on client mount
   useEffect(() => {
@@ -81,51 +95,82 @@ export default function BookingModal({
       }
       setConfirmedBooking(null);
       setSelectedSlot("");
+      setErrorMsg("");
     }
   }, [isOpen, defaultBranch, defaultTreatment]);
 
-  // Refresh taken slots whenever branch, date, or store updates
-  useEffect(() => {
-    if (!date) return;
-    const refreshSlots = () => {
-      const taken = getBookedSlotsForBranchAndDate(branch, date);
-      setBookedSlots(taken);
-      if (taken.includes(selectedSlot)) {
-        setSelectedSlot("");
+  // Fetch taken slots from Supabase PostgreSQL whenever branch or date changes
+  const fetchLiveSlots = useCallback(async () => {
+    if (!date || !isOpen) return;
+    setLoadingSlots(true);
+    try {
+      const res = await fetch(
+        `/api/appointments?branch=${encodeURIComponent(branch)}&date=${encodeURIComponent(date)}`
+      );
+      const data = await res.json();
+      if (res.ok && Array.isArray(data.appointments)) {
+        const taken = data.appointments
+          .filter((apt: DBAppointment) => apt.status !== "Cancelled")
+          .map((apt: DBAppointment) => apt.timeSlot);
+        setBookedSlots(taken);
+        setSelectedSlot((prev) => (taken.includes(prev) ? "" : prev));
       }
-    };
-    refreshSlots();
-    window.addEventListener("appointments-updated", refreshSlots);
-    window.addEventListener("storage", refreshSlots);
-    return () => {
-      window.removeEventListener("appointments-updated", refreshSlots);
-      window.removeEventListener("storage", refreshSlots);
-    };
-  }, [branch, date, selectedSlot]);
+    } catch (err) {
+      console.error("Failed to fetch live slots:", err);
+    } finally {
+      setLoadingSlots(false);
+    }
+  }, [branch, date, isOpen]);
+
+  useEffect(() => {
+    fetchLiveSlots();
+  }, [fetchLiveSlots]);
 
   if (!isOpen) return null;
 
-  const handleSubmit = (e: React.FormEvent) => {
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!selectedSlot || !patientName.trim() || !phone.trim() || !date) return;
 
-    const created = addAppointment({
-      patientName: patientName.trim(),
-      phone: phone.trim(),
-      treatment,
-      branch,
-      date,
-      timeSlot: selectedSlot,
-      status: "Pending",
-      source: "Online Patient",
-      notes: notes.trim() || undefined,
-    });
+    setSubmitting(true);
+    setErrorMsg("");
 
-    setConfirmedBooking(created);
-    setPatientName("");
-    setPhone("");
-    setNotes("");
-    setSelectedSlot("");
+    try {
+      const res = await fetch("/api/appointments", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          patientName: patientName.trim(),
+          phone: phone.trim(),
+          treatment,
+          branch,
+          date,
+          timeSlot: selectedSlot,
+          status: "Pending",
+          source: "Online Patient",
+          notes: notes.trim() || undefined,
+        }),
+      });
+
+      const data = await res.json();
+
+      if (!res.ok) {
+        setErrorMsg(data.error || "Could not reserve slot. Please try another.");
+        await fetchLiveSlots();
+        return;
+      }
+
+      setConfirmedBooking(data.appointment);
+      setPatientName("");
+      setPhone("");
+      setNotes("");
+      setSelectedSlot("");
+      window.dispatchEvent(new Event("appointments-updated"));
+    } catch {
+      setErrorMsg("Network error. Please check your connection and try again.");
+    } finally {
+      setSubmitting(false);
+    }
   };
 
   return (
@@ -172,13 +217,13 @@ export default function BookingModal({
 
             <div className="space-y-1.5">
               <span className="text-xs font-bold uppercase tracking-wider text-teal-700 bg-teal-50 px-3 py-1 rounded-full">
-                Booking ID: {confirmedBooking.id}
+                Booking ID: {confirmedBooking.bookingCode}
               </span>
               <h3 className="text-2xl font-extrabold text-slate-900 pt-1">
                 Appointment Request Received!
               </h3>
               <p className="text-sm text-slate-600 max-w-md mx-auto">
-                Thank you, <strong>{confirmedBooking.patientName}</strong>. Your slot has been reserved on Dr. Ramika’s clinic schedule.
+                Thank you, <strong>{confirmedBooking.patientName}</strong>. Your slot has been saved on Dr. Ramika’s live clinic schedule.
               </p>
             </div>
 
@@ -221,6 +266,13 @@ export default function BookingModal({
             onSubmit={handleSubmit}
             className="p-6 sm:p-8 space-y-5 max-h-[82vh] overflow-y-auto"
           >
+            {errorMsg && (
+              <div className="flex items-center gap-2 rounded-2xl bg-red-50 border border-red-200 px-4 py-3 text-xs sm:text-sm font-medium text-red-700">
+                <AlertCircle className="w-4 h-4 shrink-0" />
+                <span>{errorMsg}</span>
+              </div>
+            )}
+
             {/* Step 1: Select Mulund East Branch */}
             <div>
               <label className="text-xs font-bold uppercase tracking-wider text-slate-600 block mb-2">
@@ -309,7 +361,14 @@ export default function BookingModal({
               <div className="flex items-center justify-between">
                 <label className="text-xs font-bold uppercase tracking-wider text-slate-600 flex items-center gap-1.5">
                   <Clock className="w-3.5 h-3.5 text-teal-600" />
-                  <span>4. Select Available Time Slot *</span>
+                  <span>
+                    4. Select Available Time Slot *{" "}
+                    {loadingSlots && (
+                      <span className="text-teal-600 font-normal normal-case">
+                        (Syncing...)
+                      </span>
+                    )}
+                  </span>
                 </label>
                 <span className="text-[11px] text-slate-500">
                   Grayed slots are already booked
@@ -442,14 +501,14 @@ export default function BookingModal({
 
               <button
                 type="submit"
-                disabled={!selectedSlot}
+                disabled={!selectedSlot || submitting}
                 className={`w-full sm:w-auto px-7 py-3.5 rounded-xl font-bold text-sm shadow-md transition-all ${
-                  selectedSlot
+                  selectedSlot && !submitting
                     ? "bg-teal-600 hover:bg-teal-700 text-white cursor-pointer"
                     : "bg-slate-200 text-slate-400 cursor-not-allowed"
                 }`}
               >
-                Confirm Appointment
+                {submitting ? "Saving Booking..." : "Confirm Appointment"}
               </button>
             </div>
           </form>

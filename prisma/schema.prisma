@@ -1,119 +1,28 @@
-// prisma/schema.prisma
-
 generator client {
   provider = "prisma-client-js"
 }
 
 datasource db {
-  provider = "postgresql"
-  url      = env("DATABASE_URL")
+  provider  = "postgresql"
+  url       = env("DATABASE_URL")
+  directUrl = env("DIRECT_URL")
 }
 
-// Enums for Booking and Lead Statuses
-enum BookingStatus {
-  PENDING
-  CONFIRMED
-  ARRIVED
-  COMPLETED
-  CANCELLED
-  NO_SHOW
-}
-
-enum LeadSource {
-  GOOGLE
-  INSTAGRAM
-  REFERRAL
-  WALK_IN
-  DIRECT
-}
-
-// 1. Branch Model (Shreeji Avenue & Sajjan Wadi)
-model Branch {
-  id           String        @id @default(uuid())
-  name         String        // e.g., "Shreeji Avenue Branch"
-  slug         String        @unique // e.g., "shreeji-avenue"
-  address      String
-  landmark     String?
-  phone        String
-  googleMapUrl String
-  opdTimings   String
-  appointments Appointment[]
-  doctors      Doctor[]
-  createdAt    DateTime      @default(now())
-}
-
-// 2. Doctor Model
-model Doctor {
-  id           String        @id @default(uuid())
-  name         String        // e.g., "Dr. Salaskar"
-  qualification String       // e.g., "BDS, MDS"
-  specialty    String        // e.g., "Orthodontist & Implantologist"
-  branchId     String
-  branch       Branch        @relation(fields: [branchId], references: [id])
-  appointments Appointment[]
-  createdAt    DateTime      @default(now())
-}
-
-// 3. Treatment / Service Model
-model Service {
-  id          String   @id @default(uuid())
-  title       String   // e.g., "Root Canal Treatment"
-  description String
-  durationMin Int      @default(30)
-  isPopular   Boolean  @default(false)
-  createdAt   DateTime @default(now())
-}
-
-// 4. Patient Model (For CRM & History)
-model Patient {
-  id            String        @id @default(uuid())
-  fullName      String
-  mobile        String        @unique
-  email         String?
-  leadSource    LeadSource    @default(DIRECT)
-  whatsappOptIn Boolean       @default(true)
-  appointments  Appointment[]
-  medicalNotes  MedicalNote[]
-  createdAt     DateTime      @default(now())
-}
-
-// 5. Appointment Booking Model
 model Appointment {
-  id              String        @id @default(uuid())
-  bookingNumber   String        @unique @default(cuid())
-  patientId       String
-  patient         Patient       @relation(fields: [patientId], references: [id], onDelete: Cascade)
-  branchId        String
-  branch          Branch        @relation(fields: [branchId], references: [id])
-  doctorId        String?
-  doctor          Doctor?       @relation(fields: [doctorId], references: [id])
-  serviceName     String        // e.g., "Free Consultation", "Root Canal", "Braces"
-  appointmentDate DateTime
-  timeSlot        String        // e.g., "11:30 AM"
-  status          BookingStatus @default(PENDING)
-  chiefComplaint  String?       // Patient notes e.g., "Pain in lower left side"
-  otpVerified     Boolean       @default(false)
-  createdAt       DateTime      @default(now())
-  updatedAt       DateTime      @updatedAt
-}
+  id          String   @id @default(cuid())
+  bookingCode String   @unique
+  patientName String
+  phone       String
+  email       String?
+  branch      String
+  treatment   String
+  date        String
+  timeSlot    String
+  source      String   @default("Online Patient")
+  status      String   @default("Pending")
+  notes       String?
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
 
-// 6. Medical & Consultation Notes (Staff CRM)
-model MedicalNote {
-  id            String   @id @default(uuid())
-  patientId     String
-  patient       Patient  @relation(fields: [patientId], references: [id], onDelete: Cascade)
-  diagnosis     String
-  treatmentPlan String
-  estimatedCost Float?
-  followUpDate  DateTime?
-  createdAt     DateTime @default(now())
-}
-
-// 7. Admin User Model (Dashboard Access)
-model Admin {
-  id        String   @id @default(uuid())
-  username  String   @unique
-  password  String
-  role      String   @default("RECEPTIONIST")
-  createdAt DateTime @default(now())
+  @@index([branch, date])
 }

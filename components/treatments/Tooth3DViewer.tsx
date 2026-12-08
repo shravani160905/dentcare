@@ -1,299 +1,257 @@
 // components/treatments/Tooth3DViewer.tsx
 "use client";
 
-import { useMemo } from "react";
-import { Canvas } from "@react-three/fiber";
-import { OrbitControls, Environment, ContactShadows, Sparkles } from "@react-three/drei";
+import { useRef, useMemo, Suspense, useState, useEffect } from "react";
+import { Canvas, useFrame } from "@react-three/fiber";
+import { OrbitControls, Float, useGLTF, Center } from "@react-three/drei";
 import * as THREE from "three";
 
-export type DentalConditionType =
+export type ConditionId =
   | "cavity"
-  | "pulpitis"
+  | "rct"
   | "plaque"
-  | "gingivitis"
+  | "gum"
   | "whitening"
   | "alignment";
 
 interface Tooth3DViewerProps {
-  condition: DentalConditionType;
-  isHealed: boolean;
+  condition: ConditionId;
+  isAfter?: boolean;
+  showAfter?: boolean;
 }
 
-function Glossy3DMolar({ condition, isHealed }: Tooth3DViewerProps) {
-  // 1. Sculpted 3D Molar Crown (Rounded cusps, vertical developmental grooves, tapered neck)
-  const crownGeometry = useMemo(() => {
-    const geo = new THREE.SphereGeometry(1.12, 72, 72);
-    const pos = geo.attributes.position;
+/**
+ * 4-point star sparkle geometry for the "After Treatment" happy tooth
+ */
+function createSparkleGeometry(): THREE.ShapeGeometry {
+  const s = new THREE.Shape();
+  const outer = 0.2;
+  const inner = 0.045;
+  s.moveTo(0, outer);
+  s.quadraticCurveTo(inner, inner, outer, 0);
+  s.quadraticCurveTo(inner, -inner, 0, -outer);
+  s.quadraticCurveTo(-inner, -inner, -outer, 0);
+  s.quadraticCurveTo(-inner, inner, 0, outer);
+  return new THREE.ShapeGeometry(s, 16);
+}
 
-    for (let i = 0; i < pos.count; i++) {
-      let x = pos.getX(i);
-      let y = pos.getY(i);
-      let z = pos.getZ(i);
+/**
+ * Renders your downloaded Sketchfab 3D tooth (/public/models/tooth.glb)
+ * with Before (Untreated Problem) & After (Restored & Sparkling) states.
+ */
+function GLBToothModel({
+  condition,
+  treated,
+}: {
+  condition: ConditionId;
+  treated: boolean;
+}) {
+  const { scene } = useGLTF("/models/tooth.glb");
+  const groupRef = useRef<THREE.Group>(null);
+  const painRef = useRef<THREE.Mesh>(null);
+  const sparklesRef = useRef<THREE.Group>(null);
 
-      // Normalize height (-1.12 to +1.12 -> -1 to +1)
-      const ny = y / 1.12;
-      const angle = Math.atan2(z, x);
+  const sparkleGeometry = useMemo(() => createSparkleGeometry(), []);
 
-      // Four rounded molar lobes + subtle vertical developmental grooves
-      const lobeFactor =
-        1 +
-        0.085 * Math.cos(angle * 4 + Math.PI / 4) -
-        0.045 * Math.pow(Math.cos(angle * 2), 4);
+  // Auto-normalize any Sketchfab model scale so it always fits the frame cleanly
+  const { clonedScene, autoScale } = useMemo(() => {
+    const clone = scene.clone(true);
+    const box = new THREE.Box3().setFromObject(clone);
+    const size = new THREE.Vector3();
+    box.getSize(size);
+    const maxDim = Math.max(size.x, size.y, size.z) || 1;
+    const normalizedScale = 2.35 / maxDim;
 
-      if (ny >= 0) {
-        // Upper crown: gentle occlusal dimple in the very center + 4 rounded cusps
-        const radial = Math.sqrt(x * x + z * z) / 1.12;
-        const cuspLift = Math.sin(radial * Math.PI) * 0.16;
-        const centerDimple = Math.exp(-radial * radial * 5.5) * -0.18;
-
-        x *= lobeFactor * (1.02 - ny * 0.08);
-        z *= lobeFactor * (0.98 - ny * 0.08);
-        y = y * 0.72 + cuspLift + centerDimple;
-      } else {
-        // Lower crown tapering smoothly into the neck/furcation
-        const neckTaper = 1 + ny * 0.24; // narrows toward y = -1
-        x *= lobeFactor * neckTaper * 1.02;
-        z *= lobeFactor * neckTaper * 0.98;
-        y *= 0.68;
+    clone.traverse((obj) => {
+      if ((obj as THREE.Mesh).isMesh) {
+        const mesh = obj as THREE.Mesh;
+        mesh.castShadow = true;
+        mesh.receiveShadow = true;
+        if (mesh.material) {
+          const mat = (mesh.material as THREE.MeshStandardMaterial).clone();
+          // Apply subtle clinical enamel tint only when untreated for whitening/plaque
+          if (!treated && condition === "whitening") {
+            mat.color.lerp(new THREE.Color("#facc15"), 0.45);
+          } else if (!treated && condition === "plaque") {
+            mat.color.lerp(new THREE.Color("#fef08a"), 0.35);
+          } else if (treated) {
+            mat.roughness = Math.min(mat.roughness ?? 0.3, 0.22);
+          }
+          mesh.material = mat;
+        }
       }
+    });
 
-      pos.setXYZ(i, x, y, z);
+    return { clonedScene: clone, autoScale: normalizedScale };
+  }, [scene, condition, treated]);
+
+  useFrame((state, delta) => {
+    const t = state.clock.elapsedTime;
+    if (groupRef.current) {
+      if (treated) {
+        // Happy gentle showcase spin after treatment
+        groupRef.current.rotation.y += delta * 0.45;
+        groupRef.current.rotation.z = THREE.MathUtils.lerp(
+          groupRef.current.rotation.z,
+          0,
+          0.12
+        );
+        groupRef.current.rotation.x = THREE.MathUtils.lerp(
+          groupRef.current.rotation.x,
+          0,
+          0.12
+        );
+      } else {
+        // Worried slump & shiver before treatment
+        groupRef.current.rotation.y = Math.sin(t * 0.9) * 0.22;
+        groupRef.current.rotation.z =
+          (condition === "alignment" ? -0.18 : -0.05) + Math.sin(t * 4.5) * 0.025;
+        groupRef.current.rotation.x = 0.08;
+      }
     }
 
-    geo.computeVertexNormals();
-    return geo;
-  }, []);
-
-  // 2. Smooth, Organic Tapered Molar Root Geometry
-  const rootGeometry = useMemo(() => {
-    const geo = new THREE.CylinderGeometry(0.36, 0.045, 1.65, 36, 28);
-    const pos = geo.attributes.position;
-
-    for (let i = 0; i < pos.count; i++) {
-      let x = pos.getX(i);
-      const y = pos.getY(i);
-      let z = pos.getZ(i);
-
-      // Normalized t from top (0) to root tip (1)
-      const t = (0.825 - y) / 1.65;
-
-      // Smooth organic bullet-tip taper
-      const smoothScale = Math.cos(t * Math.PI * 0.46);
-      x *= Math.max(0.12, smoothScale);
-      z *= Math.max(0.12, smoothScale);
-
-      // Subtle natural root curvature toward tip
-      x += Math.pow(t, 2.2) * 0.14;
-
-      pos.setXYZ(i, x, y, z);
+    if (painRef.current && !treated) {
+      painRef.current.scale.setScalar(1 + Math.sin(t * 5) * 0.2);
     }
 
-    geo.computeVertexNormals();
-    return geo;
-  }, []);
-
-  // Visual states for Before vs After
-  const isYellowed = !isHealed && (condition === "whitening" || condition === "plaque");
-  const isCrooked = !isHealed && condition === "alignment";
-  const isGumSwollen = !isHealed && condition === "gingivitis";
-
-  // Ivory-pearl enamel matching your reference image (bright pure white when healed)
-  const enamelColor = isHealed
-    ? "#ffffff"
-    : isYellowed
-    ? "#eab308"
-    : "#f7f5f0";
-
-  const rootColor = isHealed ? "#f8fafc" : "#efeCE4";
+    if (sparklesRef.current && treated) {
+      sparklesRef.current.children.forEach((child, idx) => {
+        const pulse = 0.75 + Math.sin(t * 3.4 + idx * 1.6) * 0.32;
+        child.scale.setScalar(pulse);
+      });
+    }
+  });
 
   return (
-    <group
-      position={[0, 0.28, 0]}
-      rotation={[0.08, -0.35, isCrooked ? -0.22 : 0]}
-    >
-      {/* Main Glossy Sculpted Crown */}
-      <mesh geometry={crownGeometry} position={[0, 0.46, 0]} castShadow receiveShadow>
-        <meshPhysicalMaterial
-          color={enamelColor}
-          roughness={isHealed ? 0.08 : 0.14}
-          metalness={0.01}
-          clearcoat={1.0}
-          clearcoatRoughness={0.07}
-          reflectivity={0.9}
-          sheen={0.35}
-          sheenColor="#fffbeb"
-        />
-      </mesh>
+    <Float speed={treated ? 2.2 : 1.1} floatIntensity={treated ? 0.28 : 0.08}>
+      <group ref={groupRef}>
+        <Center>
+          <primitive object={clonedScene} scale={autoScale} />
+        </Center>
 
-      {/* Four Smooth Tapered Roots (Front-Left, Front-Right, Back-Left, Back-Right) */}
-      <mesh
-        geometry={rootGeometry}
-        position={[-0.44, -0.62, 0.34]}
-        rotation={[0.06, 0.2, 0.09]}
-        castShadow
-      >
-        <meshPhysicalMaterial
-          color={rootColor}
-          roughness={0.18}
-          clearcoat={0.85}
-          clearcoatRoughness={0.12}
-        />
-      </mesh>
+        {/* === UNTREATED PROBLEM OVERLAYS === */}
+        {/* 1. Cavities & Decay */}
+        {!treated && condition === "cavity" && (
+          <group position={[0.42, 0.62, 0.48]}>
+            <mesh>
+              <sphereGeometry args={[0.16, 20, 20]} />
+              <meshStandardMaterial color="#291d18" roughness={0.9} />
+            </mesh>
+            <mesh ref={painRef}>
+              <sphereGeometry args={[0.25, 20, 20]} />
+              <meshBasicMaterial color="#ef4444" transparent opacity={0.38} />
+            </mesh>
+          </group>
+        )}
 
-      <mesh
-        geometry={rootGeometry}
-        position={[0.44, -0.62, 0.34]}
-        rotation={[0.06, -0.2, -0.09]}
-        castShadow
-      >
-        <meshPhysicalMaterial
-          color={rootColor}
-          roughness={0.18}
-          clearcoat={0.85}
-          clearcoatRoughness={0.12}
-        />
-      </mesh>
-
-      <mesh
-        geometry={rootGeometry}
-        position={[-0.42, -0.6, -0.34]}
-        rotation={[-0.08, -0.2, 0.08]}
-        castShadow
-      >
-        <meshPhysicalMaterial
-          color={rootColor}
-          roughness={0.18}
-          clearcoat={0.85}
-          clearcoatRoughness={0.12}
-        />
-      </mesh>
-
-      <mesh
-        geometry={rootGeometry}
-        position={[0.42, -0.6, -0.34]}
-        rotation={[-0.08, 0.2, -0.08]}
-        castShadow
-      >
-        <meshPhysicalMaterial
-          color={rootColor}
-          roughness={0.18}
-          clearcoat={0.85}
-          clearcoatRoughness={0.12}
-        />
-      </mesh>
-
-      {/* PROBLEM 1: Dark Cavity Pit on the Occlusal Crown */}
-      {!isHealed && condition === "cavity" && (
-        <group position={[0.12, 1.05, 0.38]}>
-          <mesh>
-            <sphereGeometry args={[0.24, 24, 24]} />
-            <meshStandardMaterial color="#1c1917" roughness={0.9} />
+        {/* 2. Deep Toothache (RCT) */}
+        {!treated && condition === "rct" && (
+          <mesh ref={painRef} position={[0.35, -0.52, 0.38]}>
+            <sphereGeometry args={[0.25, 20, 20]} />
+            <meshBasicMaterial color="#ef4444" transparent opacity={0.5} />
           </mesh>
-          <mesh position={[0.06, -0.04, 0.06]}>
-            <sphereGeometry args={[0.16, 20, 20]} />
-            <meshStandardMaterial color="#451a03" roughness={0.85} />
+        )}
+
+        {/* 3. Plaque & Tartar */}
+        {!treated && condition === "plaque" && (
+          <group position={[0, -0.25, 0.52]}>
+            {[-0.36, -0.12, 0.14, 0.36].map((xPos, i) => (
+              <mesh key={i} position={[xPos, (i % 2) * 0.04, 0]} scale={[1.3, 0.65, 0.6]}>
+                <sphereGeometry args={[0.12, 16, 16]} />
+                <meshStandardMaterial color="#ca8a04" roughness={0.85} />
+              </mesh>
+            ))}
+          </group>
+        )}
+
+        {/* 4. Bleeding Gums */}
+        {!treated && condition === "gum" && (
+          <mesh position={[0, -0.22, 0]} scale={[1.05, 0.38, 0.9]}>
+            <torusGeometry args={[0.78, 0.12, 16, 40]} />
+            <meshStandardMaterial color="#e11d48" roughness={0.35} />
           </mesh>
-        </group>
-      )}
+        )}
 
-      {/* PROBLEM 2: Deep Infection & Throbbing Nerve Pain (Pulpitis) */}
-      {!isHealed && condition === "pulpitis" && (
-        <group>
-          {/* Deep dark decay spot */}
-          <mesh position={[0.15, 1.02, 0.42]}>
-            <sphereGeometry args={[0.25, 24, 24]} />
-            <meshStandardMaterial color="#1c1917" roughness={0.9} />
-          </mesh>
-          {/* Glowing red nerve pain inside the root */}
-          <mesh position={[0.25, -0.15, 0.48]}>
-            <sphereGeometry args={[0.32, 24, 24]} />
-            <meshStandardMaterial
-              color="#dc2626"
-              emissive="#ef4444"
-              emissiveIntensity={0.85}
-              transparent
-              opacity={0.78}
-            />
-          </mesh>
-        </group>
-      )}
+        {/* === AFTER TREATMENT: FLOATING SPARKLES === */}
+        {treated && (
+          <group ref={sparklesRef}>
+            <mesh geometry={sparkleGeometry} position={[1.05, 0.85, 0.35]} scale={1.15}>
+              <meshBasicMaterial color="#ffffff" side={THREE.DoubleSide} />
+            </mesh>
+            <mesh geometry={sparkleGeometry} position={[-1.08, 0.65, 0.35]} scale={0.9}>
+              <meshBasicMaterial color="#ffffff" side={THREE.DoubleSide} />
+            </mesh>
+            <mesh geometry={sparkleGeometry} position={[-0.95, -0.68, 0.35]} scale={1.0}>
+              <meshBasicMaterial color="#ffffff" side={THREE.DoubleSide} />
+            </mesh>
+          </group>
+        )}
+      </group>
+    </Float>
+  );
+}
 
-      {/* PROBLEM 3: Hardened Yellow Tartar / Plaque Collar */}
-      {!isHealed && condition === "plaque" && (
-        <mesh position={[0, 0.02, 0]} rotation={[Math.PI / 2, 0, 0]}>
-          <torusGeometry args={[0.88, 0.14, 20, 48]} />
-          <meshStandardMaterial color="#ca8a04" roughness={0.75} />
-        </mesh>
-      )}
-
-      {/* PROBLEM 4: Swollen, Inflamed Red Gum Line (Gingivitis) */}
-      {!isHealed && condition === "gingivitis" && (
-        <mesh position={[0, -0.04, 0]} rotation={[Math.PI / 2, 0, 0]}>
-          <torusGeometry args={[0.92, isGumSwollen ? 0.2 : 0.12, 24, 48]} />
-          <meshPhysicalMaterial
-            color="#be123c"
-            roughness={0.25}
-            clearcoat={0.85}
-            transparent
-            opacity={0.9}
-          />
-        </mesh>
-      )}
-
-      {/* AFTER TREATMENT: Sparkling Healthy Smile Glow */}
-      {isHealed && (
-        <Sparkles
-          count={30}
-          scale={3.2}
-          size={4}
-          speed={0.4}
-          color="#5eead4"
-        />
-      )}
-    </group>
+/**
+ * Fallback placeholder if /public/models/tooth.glb hasn't been placed yet
+ */
+function MissingModelNotice() {
+  return (
+    <mesh>
+      <boxGeometry args={[1.2, 1.2, 1.2]} />
+      <meshStandardMaterial color="#14b8a6" wireframe />
+    </mesh>
   );
 }
 
 export default function Tooth3DViewer({
   condition,
-  isHealed,
+  isAfter,
+  showAfter,
 }: Tooth3DViewerProps) {
+  const treated = Boolean(isAfter ?? showAfter);
+  const [hasGLB, setHasGLB] = useState(false);
+
+  useEffect(() => {
+    fetch("/models/tooth.glb", { method: "HEAD" })
+      .then((res) => setHasGLB(res.ok))
+      .catch(() => setHasGLB(false));
+  }, []);
+
   return (
-    <div className="w-full h-[320px] sm:h-[360px] cursor-grab active:cursor-grabbing">
+    <div className="w-full h-[320px] sm:h-[360px] cursor-grab active:cursor-grabbing relative">
       <Canvas
         shadows
-        camera={{ position: [0, 0.15, 4.8], fov: 40 }}
+        camera={{ position: [0, 0.05, 4.2], fov: 40 }}
         gl={{ antialias: true, alpha: true }}
       >
-        <ambientLight intensity={0.85} />
-        <directionalLight position={[5, 8, 6]} intensity={1.4} castShadow />
-        <directionalLight position={[-4, 3, -4]} intensity={0.5} color="#e0f2fe" />
-        <pointLight position={[0, -2, 3]} intensity={0.35} color="#2dd4bf" />
+        <ambientLight intensity={1.05} />
+        <hemisphereLight args={["#ffffff", "#bae6fd", 0.8]} />
+        <directionalLight position={[4, 6, 6]} intensity={1.4} castShadow />
+        <directionalLight position={[-4, 3, 4]} intensity={0.7} color="#e0f2fe" />
 
-        {/* Studio HDRI reflections for that glossy ceramic-pearl tooth shine */}
-        <Environment preset="studio" />
+        <Suspense fallback={<MissingModelNotice />}>
+          {hasGLB ? (
+            <GLBToothModel condition={condition} treated={treated} />
+          ) : (
+            <MissingModelNotice />
+          )}
+        </Suspense>
 
-        <Glossy3DMolar condition={condition} isHealed={isHealed} />
-
-        <ContactShadows
-          position={[0, -1.55, 0]}
-          opacity={0.42}
-          scale={5.5}
-          blur={2.4}
-          far={4}
-          color="#042f2e"
-        />
-
-        {/* Stays still until the viewer drags or zooms */}
         <OrbitControls
-          autoRotate={false}
+          enableZoom={false}
           enablePan={false}
-          minDistance={3.5}
-          maxDistance={6.5}
-          enableDamping
-          dampingFactor={0.07}
+          minPolarAngle={Math.PI / 4}
+          maxPolarAngle={(Math.PI * 3) / 4}
         />
       </Canvas>
+
+      <div className="pointer-events-none absolute bottom-2 right-3 text-[11px] font-semibold px-2.5 py-1 rounded-full bg-slate-900/75 text-teal-200 border border-teal-500/30">
+        {!hasGLB
+          ? "Place tooth.glb in public/models/"
+          : treated
+          ? "✨ Happy Restored Tooth"
+          : "😟 Untreated Condition"}
+      </div>
     </div>
   );
 }
