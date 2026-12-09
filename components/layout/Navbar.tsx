@@ -24,7 +24,7 @@ export default function Navbar({ onOpenBooking }: NavbarProps) {
             </span>
             <span className="hidden md:flex items-center gap-1">
               <Clock className="w-3.5 h-3.5 text-teal-300" />
-              Mon - Sat: 10:00 AM - 1:30 PM & 5:30 PM - 9:00 PM
+              Mon - Sat: 10:00 AM - 1:00 PM & 6:00 PM - 9:00 PM
             </span>
           </div>
           <div className="flex items-center gap-4">

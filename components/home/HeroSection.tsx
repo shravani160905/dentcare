@@ -130,8 +130,8 @@ export default function HeroSection({ onOpenBooking }: HeroSectionProps) {
               <div className="p-4 rounded-2xl bg-gradient-to-r from-teal-900 to-slate-900 text-white space-y-2">
                 <div className="text-xs font-semibold text-teal-300 uppercase tracking-wider">Convenient OPD Timings</div>
                 <div className="text-xs space-y-1 text-slate-200">
-                  <div>• <strong>Shreeji Ave:</strong> 10:00 AM–1:30 PM | 5:00 PM–9:00 PM</div>
-                  <div>• <strong>Sajjan Wadi:</strong> 10:30 AM–2:00 PM | 5:30 PM–9:30 PM</div>
+                  <div>• <strong>Shreeji Ave:</strong> 10:00 AM–1:00 PM | 6:00 PM–9:00 PM</div>
+                  <div>• <strong>Sajjan Wadi:</strong> 10:00 AM–1:00 PM | 6:00 PM–9:00 PM</div>
                 </div>
               </div>
             </div>

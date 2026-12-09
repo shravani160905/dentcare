@@ -39,8 +39,6 @@ export const MORNING_SLOTS = [
 ];
 
 export const EVENING_SLOTS = [
-  "05:00 PM",
-  "05:30 PM",
   "06:00 PM",
   "06:30 PM",
   "07:00 PM",

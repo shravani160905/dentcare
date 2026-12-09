@@ -17,7 +17,7 @@ async function main() {
       landmark: "Near Railway Station",
       phone: "+91 98200 00000",
       googleMapUrl: "https://maps.google.com/?q=Salaskar+Dental+Clinic+Shreeji+Avenue+Mulund+East",
-      opdTimings: "Mon - Sat: 10:00 AM - 1:30 PM, 5:00 PM - 9:00 PM",
+      opdTimings: "Mon - Sat: 10:00 AM - 1:00 PM, 6:00 PM - 9:00 PM",
     },
   });
 
@@ -31,7 +31,7 @@ async function main() {
       landmark: "Next to ITI Gate",
       phone: "+91 98200 11111",
       googleMapUrl: "https://maps.google.com/?q=Salaskar+Dental+Clinic+Sajjan+Wadi+Mulund+East",
-      opdTimings: "Mon - Sat: 10:30 AM - 2:00 PM, 5:30 PM - 9:30 PM",
+      opdTimings: "Mon - Sat: 10:00 AM - 1:00 PM, 6:00 PM - 9:00 PM",
     },
   });
 

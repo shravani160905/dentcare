@@ -43,8 +43,8 @@ const MULUND_BRANCHES: BranchInfo[] = [
     address:
       "Shop No. 4, Shreeji Avenue, Mahatma Phule Road, Mulund East, Mumbai 400081",
     landmark: "2 mins walk from Mulund East Railway Station",
-    morningHours: "10:00 AM – 1:30 PM",
-    eveningHours: "5:30 PM – 9:00 PM",
+    morningHours: "10:00 AM – 1:00 PM",
+    eveningHours: "6:00 PM – 9:00 PM",
     daysOpen: "Monday – Saturday (Sunday by Prior Appointment)",
     phone: "+91 93728 91600",
     mapEmbedUrl:
@@ -93,8 +93,8 @@ const MULUND_BRANCHES: BranchInfo[] = [
     badge: "Branch 1 • Neighborhood Care Center",
     address: "Sajjan Wadi, Chafekar Bandhu Marg, Mulund East, Mumbai 400081",
     landmark: "Near ITI Gate & Hari Om Nagar Road, Mulund East",
-    morningHours: "10:00 AM – 1:30 PM",
-    eveningHours: "5:30 PM – 9:00 PM",
+    morningHours: "10:00 AM – 1:00 PM",
+    eveningHours: "6:00 PM – 9:00 PM",
     daysOpen: "Monday – Saturday (Sunday by Prior Appointment)",
     phone: "+91 93728 91600",
     mapEmbedUrl:

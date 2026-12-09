@@ -378,7 +378,7 @@ export default function BookingModal({
               {/* Morning OPD */}
               <div>
                 <span className="text-[11px] font-semibold text-slate-500 block mb-1.5">
-                  Morning OPD (10:00 AM – 1:30 PM)
+                  Morning OPD (10:00 AM – 1:00 PM)
                 </span>
                 <div className="grid grid-cols-3 sm:grid-cols-4 gap-2">
                   {MORNING_SLOTS.map((slot) => {
@@ -408,7 +408,7 @@ export default function BookingModal({
               {/* Evening OPD */}
               <div>
                 <span className="text-[11px] font-semibold text-slate-500 block mb-1.5">
-                  Evening OPD (5:00 PM – 9:00 PM)
+                  Evening OPD (6:00 PM – 9:00 PM)
                 </span>
                 <div className="grid grid-cols-3 sm:grid-cols-4 gap-2">
                   {EVENING_SLOTS.map((slot) => {
