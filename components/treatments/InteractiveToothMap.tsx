@@ -18,8 +18,8 @@ import type { DentalConditionType } from "./Tooth3DViewer";
 const Tooth3DViewer = dynamic(() => import("./Tooth3DViewer"), {
   ssr: false,
   loading: () => (
-    <div className="w-full h-[310px] sm:h-[350px] flex items-center justify-center text-teal-300 text-sm animate-pulse">
-      Loading 3D Tooth Transformation...
+    <div className="w-full h-[320px] sm:h-[360px] flex items-center justify-center text-teal-300 text-sm animate-pulse">
+      Loading Tooth Transformation...
     </div>
   ),
 });
@@ -43,17 +43,23 @@ const dentalConditions: ToothConditionItem[] = [
     issueHeadline: "Dark Cavity & Enamel Decay",
     treatmentName: "Tooth-Colored Composite Fillings",
     duration: "30 mins",
-    beforeSummary: "Dark decay eats into the top crown of the tooth, causing sensitivity to sweets and cold water.",
-    afterSummary: "Decay is gently removed and sealed with an invisible, natural white filling—restoring full strength.",
+    beforeSummary:
+      "Dark decay eats into the top crown of the tooth, causing sensitivity to sweets and cold water.",
+    afterSummary:
+      "Decay is gently removed and sealed with an invisible, natural white filling—restoring full strength.",
     symptoms: [
-      "Sharp sensitivity to cold drinks or sweets",
-      "Visible dark pit or hole on the tooth",
-      "Food getting stuck while chewing",
+      "Sharp sensitivity to cold drinks, ice cream, or sweets",
+      "Visible dark brown or black pit or hole on the tooth",
+      "Food particles frequently getting stuck while chewing",
+      "Mild throbbing or ache when biting down firmly",
+      "Rough or chipped edge felt when running your tongue over it",
     ],
     procedureSteps: [
-      "Gentle removal of decayed spot",
-      "Shade-matched tooth-colored resin bonding",
-      "Instant curing & smooth bite polish",
+      "Gentle, painless removal of decayed enamel and bacteria",
+      "Deep cleaning and disinfection of the prepared cavity space",
+      "Application of bonding agent for a strong, leak-free seal",
+      "Layering of shade-matched tooth-colored composite resin",
+      "Instant UV light curing, bite check, and smooth natural polish",
     ],
   },
   {
@@ -62,17 +68,23 @@ const dentalConditions: ToothConditionItem[] = [
     issueHeadline: "Deep Nerve Infection (Pulpitis)",
     treatmentName: "Painless Single-Visit Root Canal (RCT)",
     duration: "45 mins",
-    beforeSummary: "Untreated decay reaches the inner nerve chamber, causing throbbing pain and swelling.",
-    afterSummary: "Infected nerve is cleaned and sealed painlessly, topped with a protective crown to save your natural tooth.",
+    beforeSummary:
+      "Untreated decay reaches the inner nerve chamber, causing throbbing pain and swelling.",
+    afterSummary:
+      "Infected nerve is cleaned and sealed painlessly, topped with a protective crown to save your natural tooth.",
     symptoms: [
-      "Severe, throbbing toothache especially at night",
-      "Lingering pain after hot tea or coffee",
-      "Tenderness or swelling near the root",
+      "Persistent, severe throbbing pain that worsens at night",
+      "Lingering sensitivity to hot tea, coffee, or cold water",
+      "Pain radiating toward the jaw, ear, or neighboring teeth",
+      "Swelling, tenderness, or a small bump on the nearby gum",
+      "Sharp pain whenever chewing or tapping on the tooth",
     ],
     procedureSteps: [
-      "Complete local numbing for zero pain",
-      "Rotary cleaning & disinfection of root canals",
-      "Protective ceramic/zirconia crown fitting",
+      "Local anesthesia to ensure a completely pain-free procedure",
+      "Precise access opening to reach the infected inner pulp",
+      "Thorough cleaning and shaping of root canals with rotary tools",
+      "Sealing of the disinfected canals with biocompatible filling",
+      "Protective ceramic/zirconia crown placement for full strength",
     ],
   },
   {
@@ -81,17 +93,23 @@ const dentalConditions: ToothConditionItem[] = [
     issueHeadline: "Hardened Tartar & Calculus Buildup",
     treatmentName: "Ultrasonic Scaling & Air Polishing",
     duration: "30 mins",
-    beforeSummary: "Yellowish plaque hardens along the gum line, dulling your smile and irritating the gums.",
-    afterSummary: "Ultrasonic vibrations lift every trace of tartar and stains, leaving teeth smooth, clean, and fresh.",
+    beforeSummary:
+      "Yellowish plaque hardens along the gum line, dulling your smile and irritating the gums.",
+    afterSummary:
+      "Ultrasonic vibrations lift every trace of tartar and stains, leaving teeth smooth, clean, and fresh.",
     symptoms: [
-      "Yellow or brown crust near the gum line",
-      "Persistent bad breath even after brushing",
-      "Rough feeling on the back of teeth",
+      "Yellowish or brownish rough buildup along the gum line",
+      "Persistent bad breath even right after brushing",
+      "Dull, sticky film coating the tooth surfaces",
+      "Mild redness or puffiness where teeth meet the gums",
+      "Surface staining from tea, coffee, or everyday foods",
     ],
     procedureSteps: [
-      "Gentle ultrasonic scaling of tartar deposits",
-      "Air-polishing to remove tea & coffee stains",
-      "Antibacterial rinse & hygiene care",
+      "Detailed visual exam to map all plaque and tartar deposits",
+      "Gentle ultrasonic scaling to loosen hardened calculus safely",
+      "Precision hand-scaling along the gum line and between teeth",
+      "Smooth air-polishing to lift stains and leave enamel glossy",
+      "Fluoride protection and personalized brushing/flossing tips",
     ],
   },
   {
@@ -100,17 +118,23 @@ const dentalConditions: ToothConditionItem[] = [
     issueHeadline: "Swollen & Bleeding Gums (Gingivitis)",
     treatmentName: "Deep Gum Care & Laser Periodontics",
     duration: "30 – 45 mins",
-    beforeSummary: "Gums become red, puffy, and bleed easily when brushing due to bacterial buildup under the gum line.",
-    afterSummary: "Inflammation heals completely, restoring firm, pink, healthy gums that protect your tooth roots.",
+    beforeSummary:
+      "Gums become red, puffy, and bleed easily when brushing due to bacterial buildup under the gum line.",
+    afterSummary:
+      "Inflammation heals completely, restoring firm, pink, healthy gums that protect your tooth roots.",
     symptoms: [
-      "Gums bleeding while brushing or flossing",
-      "Red, tender, or swollen gum pockets",
-      "Gums pulling away from the teeth",
+      "Bleeding when brushing, flossing, or biting crisp foods",
+      "Swollen, puffy, or tender gums along the tooth margins",
+      "Bright red or dark pink gum color instead of healthy pink",
+      "Mild gum recession making teeth appear slightly longer",
+      "Unpleasant taste or recurring morning bad breath",
     ],
     procedureSteps: [
-      "Deep cleaning below the gum margin",
-      "Soothing antibacterial gum therapy",
-      "Personalized home gum-care routine",
+      "Gentle gum health assessment and pocket depth check",
+      "Deep ultrasonic cleaning to remove irritating tartar below gums",
+      "Antibacterial rinse to soothe inflammation and calm bleeding",
+      "Polishing of tooth roots to help gums reattach tightly",
+      "Tailored home-care routine and follow-up healing check",
     ],
   },
   {
@@ -119,17 +143,23 @@ const dentalConditions: ToothConditionItem[] = [
     issueHeadline: "Yellow & Stained Enamel",
     treatmentName: "Clinical Laser Teeth Whitening",
     duration: "45 mins",
-    beforeSummary: "Everyday tea, coffee, spices, and aging leave enamel looking yellow and dull.",
-    afterSummary: "Enamel-safe clinical whitening brightens your teeth by multiple shades in a single visit.",
+    beforeSummary:
+      "Everyday tea, coffee, spices, and aging leave enamel looking yellow and dull.",
+    afterSummary:
+      "Enamel-safe clinical whitening brightens your teeth by multiple shades in a single visit.",
     symptoms: [
-      "Yellowish or dull tooth shade in photos",
-      "Stubborn stains that brushing cannot remove",
-      "Uneven discoloration across front teeth",
+      "Yellowish or dull tooth shade affecting your smile confidence",
+      "Stubborn stains from tea, coffee, wine, or smoking",
+      "Uneven discoloration across front-facing teeth",
+      "Normal brushing no longer brightening your enamel",
+      "Healthy teeth that simply need a fresh, radiant boost",
     ],
     procedureSteps: [
-      "Protective barrier applied over your gums",
-      "Enamel-safe whitening gel activation",
-      "Desensitizing mineral gloss finish",
+      "Current shade recording and gentle surface stain cleaning",
+      "Protective barrier gel applied carefully over the gums",
+      "Safe, enamel-friendly whitening gel applied to tooth surfaces",
+      "Controlled light activation for even, multi-shade brightening",
+      "Desensitizing mineral gel to lock in comfort and shine",
     ],
   },
   {
@@ -138,17 +168,23 @@ const dentalConditions: ToothConditionItem[] = [
     issueHeadline: "Crooked, Tilted or Gapped Teeth",
     treatmentName: "Clear Aligners & Modern Braces",
     duration: "30 mins",
-    beforeSummary: "Tilted or crowded teeth make cleaning difficult and affect your natural smile symmetry.",
-    afterSummary: "Gentle, guided alignment moves teeth into an upright, balanced, confident smile.",
+    beforeSummary:
+      "Tilted or crowded teeth make cleaning difficult and affect your natural smile symmetry.",
+    afterSummary:
+      "Gentle, guided alignment moves teeth into an upright, balanced, confident smile.",
     symptoms: [
-      "Crooked, overlapping, or tilted teeth",
-      "Noticeable gaps between front teeth",
-      "Uneven bite pressure while chewing",
+      "Crooked, tilted, or crowded teeth affecting bite symmetry",
+      "Noticeable gaps or spacing between front teeth",
+      "Difficulty flossing or cleaning tight overlapping areas",
+      "Uneven wear on tooth edges from a misaligned bite",
+      "Mild jaw tension or self-consciousness when smiling",
     ],
     procedureSteps: [
-      "3D digital smile & bite scan",
-      "Custom invisible aligner trays or ceramic braces",
-      "Regular progress check-ups in Mulund East",
+      "Comprehensive bite assessment and 3D digital smile scan",
+      "Custom treatment plan mapping every gentle tooth movement",
+      "Fitting of braces or clear aligners tailored to your lifestyle",
+      "Periodic check-ups in Mulund East to fine-tune progress",
+      "Custom retainer phase to keep your new smile straight long-term",
     ],
   },
 ];
@@ -157,27 +193,30 @@ interface InteractiveToothMapProps {
   onBookTreatment: (treatmentName: string) => void;
 }
 
-export default function InteractiveToothMap({ onBookTreatment }: InteractiveToothMapProps) {
-  const [selectedCondition, setSelectedCondition] = useState<DentalConditionType>("cavity");
+export default function InteractiveToothMap({
+  onBookTreatment,
+}: InteractiveToothMapProps) {
+  const [selectedCondition, setSelectedCondition] =
+    useState<DentalConditionType>("cavity");
   const [isHealed, setIsHealed] = useState<boolean>(false);
 
   const activeItem =
-    dentalConditions.find((c) => c.id === selectedCondition) || dentalConditions[0];
+    dentalConditions.find((c) => c.id === selectedCondition) ||
+    dentalConditions[0];
 
   const handleSelectCondition = (id: DentalConditionType) => {
     setSelectedCondition(id);
-    setIsHealed(false); // Start on "Before" so user sees the problem first, then can heal it!
+    setIsHealed(false);
   };
 
   return (
     <div className="bg-white rounded-3xl border border-slate-200/80 shadow-xl overflow-hidden">
       <div className="grid grid-cols-1 lg:grid-cols-12">
-        
-        {/* LEFT SIDE: Interactive Before -> After 3D Tooth Transformation */}
+        {/* LEFT SIDE: Interactive Before -> After Tooth Transformation */}
         <div className="lg:col-span-6 bg-gradient-to-br from-slate-900 via-teal-950 to-slate-900 p-6 sm:p-8 text-white flex flex-col justify-between relative overflow-hidden">
           <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-80 h-80 bg-teal-500/15 rounded-full blur-3xl pointer-events-none" />
 
-          {/* Header & Drag Hint */}
+          {/* Header & Hover Hint */}
           <div className="relative z-10 flex flex-wrap items-center justify-between gap-2">
             <div>
               <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-teal-300 bg-teal-500/10 border border-teal-400/20 px-3 py-1 rounded-full">
@@ -191,7 +230,7 @@ export default function InteractiveToothMap({ onBookTreatment }: InteractiveToot
 
             <span className="inline-flex items-center gap-1.5 text-[11px] font-medium text-slate-300 bg-white/10 px-3 py-1.5 rounded-full">
               <Rotate3d className="w-3.5 h-3.5 text-teal-300" />
-              Drag to Rotate
+              Hover to Tilt
             </span>
           </div>
 
@@ -226,12 +265,12 @@ export default function InteractiveToothMap({ onBookTreatment }: InteractiveToot
             </div>
           </div>
 
-          {/* 3D Tooth Canvas */}
+          {/* Interactive Tooth Viewer */}
           <div className="relative z-10">
             <Tooth3DViewer condition={selectedCondition} isHealed={isHealed} />
           </div>
 
-          {/* Live Status Caption Below 3D Tooth */}
+          {/* Live Status Caption Below Tooth */}
           <div
             className={`relative z-10 mb-4 p-3.5 rounded-2xl text-xs sm:text-sm border transition-all ${
               isHealed
@@ -240,7 +279,9 @@ export default function InteractiveToothMap({ onBookTreatment }: InteractiveToot
             }`}
           >
             <strong className="uppercase tracking-wider text-[11px] block mb-0.5">
-              {isHealed ? "✨ Restored Healthy Tooth:" : "⚠️ What Happens Untreated:"}
+              {isHealed
+                ? "Restored Healthy Tooth:"
+                : "What Happens Untreated:"}
             </strong>
             {isHealed ? activeItem.afterSummary : activeItem.beforeSummary}
           </div>
@@ -300,7 +341,7 @@ export default function InteractiveToothMap({ onBookTreatment }: InteractiveToot
                     onClick={() => setIsHealed(true)}
                     className="shrink-0 text-xs font-bold bg-teal-600 hover:bg-teal-700 text-white px-3 py-2 rounded-xl shadow-sm cursor-pointer"
                   >
-                    Preview Result ✨
+                    Preview Result
                   </button>
                 )}
               </div>
@@ -311,11 +352,14 @@ export default function InteractiveToothMap({ onBookTreatment }: InteractiveToot
               <div className="p-4 rounded-2xl bg-rose-50/60 border border-rose-100 space-y-2.5">
                 <h4 className="text-xs font-bold uppercase tracking-wider text-rose-800 flex items-center gap-1.5">
                   <AlertCircle className="w-4 h-4 text-rose-600" />
-                  Signs & Symptoms
+                  Signs &amp; Symptoms
                 </h4>
                 <ul className="space-y-2">
                   {activeItem.symptoms.map((sym, idx) => (
-                    <li key={idx} className="text-xs text-slate-700 flex items-start gap-2">
+                    <li
+                      key={idx}
+                      className="text-xs text-slate-700 flex items-start gap-2"
+                    >
                       <span className="w-1.5 h-1.5 rounded-full bg-rose-500 mt-1.5 shrink-0" />
                       <span>{sym}</span>
                     </li>
@@ -330,8 +374,13 @@ export default function InteractiveToothMap({ onBookTreatment }: InteractiveToot
                 </h4>
                 <ul className="space-y-2">
                   {activeItem.procedureSteps.map((step, idx) => (
-                    <li key={idx} className="text-xs text-slate-700 flex items-start gap-2">
-                      <span className="font-bold text-teal-600">{idx + 1}.</span>
+                    <li
+                      key={idx}
+                      className="text-xs text-slate-700 flex items-start gap-2"
+                    >
+                      <span className="font-bold text-teal-600">
+                        {idx + 1}.
+                      </span>
                       <span>{step}</span>
                     </li>
                   ))}
@@ -343,8 +392,12 @@ export default function InteractiveToothMap({ onBookTreatment }: InteractiveToot
           {/* Book Appointment CTA Footer */}
           <div className="pt-8 mt-6 border-t border-slate-100 flex flex-col sm:flex-row items-center justify-between gap-4">
             <div className="text-center sm:text-left">
-              <span className="text-xs text-slate-500 block">Available at both Mulund East branches</span>
-              <span className="text-sm font-bold text-slate-900">Shreeji Avenue & Sajjan Wadi</span>
+              <span className="text-xs text-slate-500 block">
+                Available at both Mulund East branches
+              </span>
+              <span className="text-sm font-bold text-slate-900">
+                Shreeji Avenue &amp; Sajjan Wadi
+              </span>
             </div>
 
             <button
@@ -357,7 +410,6 @@ export default function InteractiveToothMap({ onBookTreatment }: InteractiveToot
             </button>
           </div>
         </div>
-
       </div>
     </div>
   );

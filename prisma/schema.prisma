@@ -26,3 +26,14 @@ model Appointment {
 
   @@index([branch, date])
 }
+
+model Feedback {
+  id          String   @id @default(cuid())
+  patientName String
+  branch      String   // "Shreeji Avenue" | "Sajjan Wadi"
+  treatment   String
+  rating      Int      // 1 to 5
+  comment     String
+  isApproved  Boolean  @default(true)
+  createdAt   DateTime @default(now())
+}

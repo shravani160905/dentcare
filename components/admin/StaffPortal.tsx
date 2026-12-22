@@ -23,6 +23,7 @@ import {
   List,
   UserPlus,
   RefreshCw,
+  MessageCircle,
 } from "lucide-react";
 import {
   AppointmentStatus,
@@ -30,6 +31,8 @@ import {
   ALL_TIME_SLOTS,
   getRelativeDateString,
 } from "@/lib/appointmentsStore";
+import { validateAppointmentForm, ValidationResult } from "@/lib/validation";
+import { getSendToPatientWhatsAppUrl } from "@/lib/whatsapp";
 
 interface DBAppointment {
   id: string;
@@ -89,6 +92,9 @@ export default function StaffPortal() {
   const [savingSlot, setSavingSlot] = useState(false);
   const [formBanner, setFormBanner] = useState("");
   const [formError, setFormError] = useState("");
+  const [staffFieldErrors, setStaffFieldErrors] = useState<
+    ValidationResult["errors"]
+  >({});
 
   const fetchAppointments = useCallback(async () => {
     setLoadingData(true);
@@ -105,7 +111,6 @@ export default function StaffPortal() {
     }
   }, []);
 
-  // Initialize today's date & sync appointments from Supabase
   useEffect(() => {
     const today = getRelativeDateString(0);
     setSelectedDate((prev) => prev || today);
@@ -120,10 +125,20 @@ export default function StaffPortal() {
 
   const handleLogin = (e: React.FormEvent) => {
     e.preventDefault();
-    if (
-      email.trim().toLowerCase() === DEMO_EMAIL &&
-      password.trim() === DEMO_PASSWORD
-    ) {
+    const cleanEmail = email.trim().toLowerCase();
+    const cleanPassword = password.trim();
+
+    if (!cleanEmail || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(cleanEmail)) {
+      setLoginError("Please enter a valid clinic email address.");
+      return;
+    }
+
+    if (cleanPassword.length < 6) {
+      setLoginError("Password must be at least 6 characters.");
+      return;
+    }
+
+    if (cleanEmail === DEMO_EMAIL && cleanPassword === DEMO_PASSWORD) {
       setIsAuthenticated(true);
       setLoginError("");
       fetchAppointments();
@@ -147,35 +162,50 @@ export default function StaffPortal() {
     setShowAddForm(true);
     setFormBanner("");
     setFormError("");
+    setStaffFieldErrors({});
   };
 
   const handleCreateStaffBooking = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!newPatientName.trim() || !newPhone.trim()) return;
-
-    setSavingSlot(true);
     setFormError("");
+
+    const validation = validateAppointmentForm(
+      {
+        patientName: newPatientName,
+        phone: newPhone,
+        branch: newBranch,
+        treatment: newTreatment,
+        date: newDate,
+        timeSlot: newTimeSlot,
+        notes: newNotes,
+      },
+      { allowPastDate: true }
+    );
+
+    if (!validation.isValid || !validation.sanitized) {
+      setStaffFieldErrors(validation.errors);
+      setFormError("Please fix the highlighted fields below.");
+      return;
+    }
+
+    setStaffFieldErrors({});
+    setSavingSlot(true);
 
     try {
       const res = await fetch("/api/appointments", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
-          patientName: newPatientName.trim(),
-          phone: newPhone.trim(),
-          treatment: newTreatment,
-          branch: newBranch,
-          date: newDate,
-          timeSlot: newTimeSlot,
+          ...validation.sanitized,
           status: "Confirmed",
           source: "Staff / Doctor",
-          notes: newNotes.trim() || undefined,
         }),
       });
 
       const data = await res.json();
 
       if (!res.ok) {
+        if (data.fieldErrors) setStaffFieldErrors(data.fieldErrors);
         setFormError(data.error || "Could not allot this slot.");
         return;
       }
@@ -201,7 +231,6 @@ export default function StaffPortal() {
   };
 
   const handleStatusChange = async (id: string, status: AppointmentStatus) => {
-    // Optimistic UI update
     setAppointments((prev) =>
       prev.map((apt) => (apt.id === id ? { ...apt, status } : apt))
     );
@@ -230,12 +259,10 @@ export default function StaffPortal() {
     setPassword("");
   };
 
-  // Metrics across all active appointments
   const confirmedCount = appointments.filter((a) => a.status === "Confirmed").length;
   const pendingCount = appointments.filter((a) => a.status === "Pending").length;
   const completedCount = appointments.filter((a) => a.status === "Completed").length;
 
-  // Appointments matching current branch & date for the Timetable
   const dayBranchAppointments = appointments.filter(
     (apt) =>
       apt.branch === selectedBranch &&
@@ -243,7 +270,6 @@ export default function StaffPortal() {
       apt.status !== "Cancelled"
   );
 
-  // Filtered list for Table View
   const filteredTableAppointments = appointments.filter((apt) => {
     const matchesBranch = apt.branch === selectedBranch;
     const matchesSearch =
@@ -253,9 +279,7 @@ export default function StaffPortal() {
     return matchesBranch && matchesSearch;
   });
 
-  // ==========================================
   // VIEW 1: CLEAN STAFF LOGIN SCREEN
-  // ==========================================
   if (!isAuthenticated) {
     return (
       <section className="py-12 lg:py-20 bg-slate-50">
@@ -273,7 +297,7 @@ export default function StaffPortal() {
               </p>
             </div>
 
-            <form onSubmit={handleLogin} className="p-6 sm:p-8 space-y-5">
+            <form onSubmit={handleLogin} noValidate className="p-6 sm:p-8 space-y-5">
               {loginError && (
                 <div className="p-3 rounded-xl bg-rose-50 border border-rose-200 text-xs text-rose-700 font-medium">
                   {loginError}
@@ -288,9 +312,11 @@ export default function StaffPortal() {
                   <Mail className="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2" />
                   <input
                     type="email"
-                    required
                     value={email}
-                    onChange={(e) => setEmail(e.target.value)}
+                    onChange={(e) => {
+                      setEmail(e.target.value);
+                      setLoginError("");
+                    }}
                     placeholder="staff@salaskardental.com"
                     className="w-full pl-10 pr-4 py-3 rounded-xl border border-slate-200 text-sm text-slate-900 focus:outline-none focus:ring-2 focus:ring-teal-500"
                   />
@@ -305,9 +331,11 @@ export default function StaffPortal() {
                   <Lock className="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2" />
                   <input
                     type={showPassword ? "text" : "password"}
-                    required
                     value={password}
-                    onChange={(e) => setPassword(e.target.value)}
+                    onChange={(e) => {
+                      setPassword(e.target.value);
+                      setLoginError("");
+                    }}
                     placeholder="Enter clinic password"
                     className="w-full pl-10 pr-11 py-3 rounded-xl border border-slate-200 text-sm text-slate-900 focus:outline-none focus:ring-2 focus:ring-teal-500"
                   />
@@ -355,9 +383,7 @@ export default function StaffPortal() {
     );
   }
 
-  // ==========================================
   // VIEW 2: CLINIC STAFF TIMETABLE & DASHBOARD
-  // ==========================================
   return (
     <section className="py-8 lg:py-12 bg-slate-50">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-6">
@@ -372,7 +398,7 @@ export default function StaffPortal() {
               Dr. Ramika’s Appointment Schedule
             </h1>
             <p className="text-xs sm:text-sm text-slate-500 mt-1">
-              Syncs online patient bookings with walk-in & doctor-allotted appointments in real time.
+              Syncs online patient bookings with walk-in &amp; doctor-allotted appointments in real time.
             </p>
           </div>
 
@@ -383,7 +409,9 @@ export default function StaffPortal() {
               title="Refresh from database"
               className="inline-flex items-center gap-1.5 bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold text-xs sm:text-sm px-3.5 py-3 rounded-xl border border-slate-200 transition-colors cursor-pointer"
             >
-              <RefreshCw className={`w-4 h-4 ${loadingData ? "animate-spin text-teal-600" : ""}`} />
+              <RefreshCw
+                className={`w-4 h-4 ${loadingData ? "animate-spin text-teal-600" : ""}`}
+              />
               <span>Sync</span>
             </button>
 
@@ -393,12 +421,15 @@ export default function StaffPortal() {
                 setNewBranch(selectedBranch);
                 setNewDate(selectedDate);
                 setFormError("");
+                setStaffFieldErrors({});
                 setShowAddForm(!showAddForm);
               }}
               className="inline-flex items-center gap-2 bg-teal-600 hover:bg-teal-700 text-white font-bold text-xs sm:text-sm px-5 py-3 rounded-xl shadow-md transition-all cursor-pointer"
             >
               <UserPlus className="w-4 h-4" />
-              <span>{showAddForm ? "Close Form" : "+ Add Walk-In / Doctor Slot"}</span>
+              <span>
+                {showAddForm ? "Close Form" : "+ Add Walk-In / Doctor Slot"}
+              </span>
             </button>
 
             <button
@@ -420,7 +451,7 @@ export default function StaffPortal() {
           </div>
         )}
 
-        {/* EXPANDABLE FORM: Add Walk-In or Doctor-Allotted Appointment */}
+        {/* EXPANDABLE VALIDATED FORM: Add Walk-In or Doctor-Allotted Appointment */}
         {showAddForm && (
           <div className="bg-white rounded-3xl p-6 sm:p-8 border-2 border-teal-500/40 shadow-xl space-y-5">
             <div className="flex items-center justify-between border-b border-slate-100 pb-4">
@@ -442,6 +473,7 @@ export default function StaffPortal() {
 
             <form
               onSubmit={handleCreateStaffBooking}
+              noValidate
               className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4"
             >
               <div>
@@ -450,26 +482,58 @@ export default function StaffPortal() {
                 </label>
                 <input
                   type="text"
-                  required
+                  maxLength={60}
                   value={newPatientName}
-                  onChange={(e) => setNewPatientName(e.target.value)}
+                  onChange={(e) => {
+                    setNewPatientName(e.target.value);
+                    setStaffFieldErrors((prev) => ({
+                      ...prev,
+                      patientName: undefined,
+                    }));
+                  }}
                   placeholder="e.g., Rohan Mehta"
-                  className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-teal-500"
+                  className={`w-full px-3.5 py-2.5 rounded-xl border text-sm focus:outline-none focus:ring-2 ${
+                    staffFieldErrors.patientName
+                      ? "border-red-400 focus:ring-red-400 bg-red-50/30"
+                      : "border-slate-200 focus:ring-teal-500"
+                  }`}
                 />
+                {staffFieldErrors.patientName && (
+                  <p className="text-xs text-red-600 font-medium mt-1">
+                    {staffFieldErrors.patientName}
+                  </p>
+                )}
               </div>
 
               <div>
                 <label className="text-xs font-bold text-slate-600 block mb-1">
-                  Mobile Number *
+                  10-Digit Mobile Number *
                 </label>
                 <input
                   type="tel"
-                  required
+                  inputMode="numeric"
+                  maxLength={14}
                   value={newPhone}
-                  onChange={(e) => setNewPhone(e.target.value)}
-                  placeholder="e.g., +91 98200 12345"
-                  className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-teal-500"
+                  onChange={(e) => {
+                    const cleaned = e.target.value.replace(/[^\d+\s-]/g, "");
+                    setNewPhone(cleaned);
+                    setStaffFieldErrors((prev) => ({
+                      ...prev,
+                      phone: undefined,
+                    }));
+                  }}
+                  placeholder="e.g., 98200 12345"
+                  className={`w-full px-3.5 py-2.5 rounded-xl border text-sm focus:outline-none focus:ring-2 ${
+                    staffFieldErrors.phone
+                      ? "border-red-400 focus:ring-red-400 bg-red-50/30"
+                      : "border-slate-200 focus:ring-teal-500"
+                  }`}
                 />
+                {staffFieldErrors.phone && (
+                  <p className="text-xs text-red-600 font-medium mt-1">
+                    {staffFieldErrors.phone}
+                  </p>
+                )}
               </div>
 
               <div>
@@ -481,22 +545,38 @@ export default function StaffPortal() {
                   onChange={(e) => setNewBranch(e.target.value as BranchName)}
                   className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-teal-500"
                 >
-                  <option value="Shreeji Avenue">Shreeji Avenue (Mulund East)</option>
+                  <option value="Shreeji Avenue">
+                    Shreeji Avenue (Mulund East)
+                  </option>
                   <option value="Sajjan Wadi">Sajjan Wadi (Mulund East)</option>
                 </select>
               </div>
 
               <div>
                 <label className="text-xs font-bold text-slate-600 block mb-1">
-                  Appointment Date
+                  Appointment Date *
                 </label>
                 <input
                   type="date"
-                  required
                   value={newDate}
-                  onChange={(e) => setNewDate(e.target.value)}
-                  className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-teal-500"
+                  onChange={(e) => {
+                    setNewDate(e.target.value);
+                    setStaffFieldErrors((prev) => ({
+                      ...prev,
+                      date: undefined,
+                    }));
+                  }}
+                  className={`w-full px-3.5 py-2.5 rounded-xl border text-sm focus:outline-none focus:ring-2 ${
+                    staffFieldErrors.date
+                      ? "border-red-400 focus:ring-red-400 bg-red-50/30"
+                      : "border-slate-200 focus:ring-teal-500"
+                  }`}
                 />
+                {staffFieldErrors.date && (
+                  <p className="text-xs text-red-600 font-medium mt-1">
+                    {staffFieldErrors.date}
+                  </p>
+                )}
               </div>
 
               <div>
@@ -535,10 +615,11 @@ export default function StaffPortal() {
 
               <div className="sm:col-span-2 lg:col-span-2">
                 <label className="text-xs font-bold text-slate-600 block mb-1">
-                  Doctor / Reception Note (Optional)
+                  Doctor / Reception Note (Optional • {newNotes.length}/250)
                 </label>
                 <input
                   type="text"
+                  maxLength={250}
                   value={newNotes}
                   onChange={(e) => setNewNotes(e.target.value)}
                   placeholder="e.g., Given 8:00 PM slot by Dr. Ramika for RCT follow-up"
@@ -563,8 +644,12 @@ export default function StaffPortal() {
         <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
           <div className="bg-white p-5 rounded-2xl border border-slate-200/80 shadow-sm flex items-center justify-between">
             <div>
-              <span className="text-xs font-semibold text-slate-500">Confirmed Visits</span>
-              <p className="text-2xl font-extrabold text-teal-600 mt-0.5">{confirmedCount}</p>
+              <span className="text-xs font-semibold text-slate-500">
+                Confirmed Visits
+              </span>
+              <p className="text-2xl font-extrabold text-teal-600 mt-0.5">
+                {confirmedCount}
+              </p>
             </div>
             <div className="w-10 h-10 rounded-xl bg-teal-50 text-teal-600 flex items-center justify-center">
               <UserCheck className="w-5 h-5" />
@@ -573,8 +658,12 @@ export default function StaffPortal() {
 
           <div className="bg-white p-5 rounded-2xl border border-slate-200/80 shadow-sm flex items-center justify-between">
             <div>
-              <span className="text-xs font-semibold text-slate-500">Online Pending Approval</span>
-              <p className="text-2xl font-extrabold text-amber-600 mt-0.5">{pendingCount}</p>
+              <span className="text-xs font-semibold text-slate-500">
+                Online Pending Approval
+              </span>
+              <p className="text-2xl font-extrabold text-amber-600 mt-0.5">
+                {pendingCount}
+              </p>
             </div>
             <div className="w-10 h-10 rounded-xl bg-amber-50 text-amber-600 flex items-center justify-center">
               <Clock className="w-5 h-5" />
@@ -583,8 +672,12 @@ export default function StaffPortal() {
 
           <div className="bg-white p-5 rounded-2xl border border-slate-200/80 shadow-sm flex items-center justify-between">
             <div>
-              <span className="text-xs font-semibold text-slate-500">Completed Treatments</span>
-              <p className="text-2xl font-extrabold text-emerald-600 mt-0.5">{completedCount}</p>
+              <span className="text-xs font-semibold text-slate-500">
+                Completed Treatments
+              </span>
+              <p className="text-2xl font-extrabold text-emerald-600 mt-0.5">
+                {completedCount}
+              </p>
             </div>
             <div className="w-10 h-10 rounded-xl bg-emerald-50 text-emerald-600 flex items-center justify-center">
               <CheckCircle2 className="w-5 h-5" />
@@ -595,26 +688,26 @@ export default function StaffPortal() {
         {/* Branch Selector, Date Picker & View Toggle */}
         <div className="bg-white rounded-3xl border border-slate-200/80 shadow-sm overflow-hidden">
           <div className="p-5 sm:p-6 border-b border-slate-100 flex flex-col lg:flex-row lg:items-center justify-between gap-4">
-            {/* Branch Tabs */}
             <div className="flex flex-wrap items-center gap-2">
-              {(["Shreeji Avenue", "Sajjan Wadi"] as BranchName[]).map((branch) => (
-                <button
-                  key={branch}
-                  type="button"
-                  onClick={() => setSelectedBranch(branch)}
-                  className={`inline-flex items-center gap-1.5 px-4 py-2 rounded-xl text-xs font-bold transition-all cursor-pointer ${
-                    selectedBranch === branch
-                      ? "bg-teal-600 text-white shadow-sm"
-                      : "bg-slate-100 text-slate-600 hover:bg-slate-200"
-                  }`}
-                >
-                  <MapPin className="w-3.5 h-3.5" />
-                  <span>{branch}</span>
-                </button>
-              ))}
+              {(["Shreeji Avenue", "Sajjan Wadi"] as BranchName[]).map(
+                (branch) => (
+                  <button
+                    key={branch}
+                    type="button"
+                    onClick={() => setSelectedBranch(branch)}
+                    className={`inline-flex items-center gap-1.5 px-4 py-2 rounded-xl text-xs font-bold transition-all cursor-pointer ${
+                      selectedBranch === branch
+                        ? "bg-teal-600 text-white shadow-sm"
+                        : "bg-slate-100 text-slate-600 hover:bg-slate-200"
+                    }`}
+                  >
+                    <MapPin className="w-3.5 h-3.5" />
+                    <span>{branch}</span>
+                  </button>
+                )
+              )}
             </div>
 
-            {/* Date Selector & Timetable/Table Toggle */}
             <div className="flex flex-wrap items-center gap-3">
               <div className="flex items-center gap-2 bg-slate-50 px-3 py-1.5 rounded-xl border border-slate-200">
                 <Calendar className="w-4 h-4 text-teal-600" />
@@ -751,14 +844,14 @@ export default function StaffPortal() {
                         )}
                       </div>
 
-                      <div className="pt-2 border-t border-slate-200/60 flex items-center gap-2">
+                      <div className="pt-2 border-t border-slate-200/60 flex flex-wrap items-center gap-1.5">
                         {bookedApt.status === "Pending" && (
                           <button
                             type="button"
                             onClick={() =>
                               handleStatusChange(bookedApt.id, "Confirmed")
                             }
-                            className="flex-1 text-xs font-bold bg-teal-600 hover:bg-teal-700 text-white py-1.5 rounded-lg cursor-pointer"
+                            className="flex-1 text-xs font-bold bg-teal-600 hover:bg-teal-700 text-white py-1.5 px-2 rounded-lg cursor-pointer"
                           >
                             Confirm
                           </button>
@@ -769,11 +862,21 @@ export default function StaffPortal() {
                             onClick={() =>
                               handleStatusChange(bookedApt.id, "Completed")
                             }
-                            className="flex-1 text-xs font-bold bg-white hover:bg-emerald-600 text-emerald-700 hover:text-white border border-emerald-200 py-1.5 rounded-lg transition-colors cursor-pointer"
+                            className="flex-1 text-xs font-bold bg-white hover:bg-emerald-600 text-emerald-700 hover:text-white border border-emerald-200 py-1.5 px-2 rounded-lg transition-colors cursor-pointer"
                           >
                             Mark Done
                           </button>
                         )}
+                        <a
+                          href={getSendToPatientWhatsAppUrl(bookedApt)}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          title={`Send WhatsApp confirmation to ${bookedApt.patientName}`}
+                          className="inline-flex items-center justify-center gap-1 text-xs font-bold bg-emerald-50 hover:bg-emerald-600 text-emerald-700 hover:text-white border border-emerald-200 px-2.5 py-1.5 rounded-lg transition-colors"
+                        >
+                          <MessageCircle className="w-3.5 h-3.5" />
+                          <span>WhatsApp</span>
+                        </a>
                         <button
                           type="button"
                           onClick={() =>
@@ -812,7 +915,7 @@ export default function StaffPortal() {
                     <tr className="bg-slate-50/80 border-b border-slate-100 text-[11px] font-bold uppercase tracking-wider text-slate-500">
                       <th className="py-3.5 px-6">Patient</th>
                       <th className="py-3.5 px-4">Treatment</th>
-                      <th className="py-3.5 px-4">Date & Slot</th>
+                      <th className="py-3.5 px-4">Date &amp; Slot</th>
                       <th className="py-3.5 px-4">Booked By</th>
                       <th className="py-3.5 px-4">Status</th>
                       <th className="py-3.5 px-6 text-right">Actions</th>
@@ -894,6 +997,16 @@ export default function StaffPortal() {
                                     Done
                                   </button>
                                 )}
+                              <a
+                                href={getSendToPatientWhatsAppUrl(apt)}
+                                target="_blank"
+                                rel="noopener noreferrer"
+                                title={`Send WhatsApp confirmation to ${apt.patientName}`}
+                                className="inline-flex items-center gap-1 text-xs font-bold bg-emerald-50 hover:bg-emerald-600 text-emerald-700 hover:text-white px-2.5 py-1.5 rounded-lg border border-emerald-200 transition-colors"
+                              >
+                                <MessageCircle className="w-3.5 h-3.5" />
+                                <span>WhatsApp</span>
+                              </a>
                             </div>
                           </td>
                         </tr>

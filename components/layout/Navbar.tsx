@@ -20,11 +20,11 @@ export default function Navbar({ onOpenBooking }: NavbarProps) {
           <div className="flex items-center gap-4 flex-wrap justify-center sm:justify-start">
             <span className="flex items-center gap-1">
               <MapPin className="w-3.5 h-3.5 text-teal-300" />
-              <strong className="text-white">Mulund East Branches:</strong> Shreeji Avenue & Sajjan Wadi
+              <strong className="text-white">Mulund East Branches:</strong> Shreeji Avenue &amp; Sajjan Wadi
             </span>
             <span className="hidden md:flex items-center gap-1">
               <Clock className="w-3.5 h-3.5 text-teal-300" />
-              Mon - Sat: 10:00 AM - 1:30 PM & 5:30 PM - 9:00 PM
+              Mon - Sat: 10:00 AM - 1:00 PM &amp; 6:00 PM - 9:00 PM
             </span>
           </div>
           <div className="flex items-center gap-4">
@@ -48,15 +48,19 @@ export default function Navbar({ onOpenBooking }: NavbarProps) {
         <div className="flex justify-between items-center h-16">
           {/* Clinic Brand & Logo */}
           <Link href="/" className="flex items-center gap-2.5 group">
-            <div className="w-10 h-10 rounded-xl bg-teal-600 flex items-center justify-center text-white font-bold text-xl shadow-md group-hover:bg-teal-700 transition-colors shrink-0">
-              SD
-            </div>
+            <div className="w-12 h-12 rounded-xl bg-white border border-teal-100 shadow-xs flex items-center justify-center shrink-0 overflow-hidden">
+  <img
+    src="/images/clinic-logo.png"
+    alt="Dr. Salaskar's Dental Clinic Logo"
+    className="w-full h-full object-contain scale-[2.2]"
+  />
+</div>
             <div>
               <span className="font-extrabold text-base sm:text-lg lg:text-xl text-slate-900 tracking-tight block leading-none">
                 Dr. Salaskar’s Dental Clinic
               </span>
               <span className="text-[11px] font-medium text-teal-600 tracking-wider uppercase block mt-0.5">
-                Mulund East 
+                Mulund East
               </span>
             </div>
           </Link>
@@ -70,10 +74,13 @@ export default function Navbar({ onOpenBooking }: NavbarProps) {
               Treatments
             </Link>
             <Link href="/branches" className="hover:text-teal-600 transition-colors">
-              Branches & Timings
+              Branches &amp; Timings
             </Link>
             <Link href="/about" className="hover:text-teal-600 transition-colors">
-              About Doctor
+              About Us
+            </Link>
+            <Link href="/reviews" className="hover:text-teal-600 transition-colors">
+              Reviews
             </Link>
             <Link href="/admin" className="text-slate-400 hover:text-slate-700 text-xs">
               Staff Login
@@ -126,14 +133,21 @@ export default function Navbar({ onOpenBooking }: NavbarProps) {
             onClick={() => setIsMobileMenuOpen(false)}
             className="block px-3 py-2 rounded-lg text-base font-medium text-slate-700 hover:bg-teal-50 hover:text-teal-600"
           >
-            Branches & Timings
+            Branches &amp; Timings
           </Link>
           <Link
             href="/about"
             onClick={() => setIsMobileMenuOpen(false)}
             className="block px-3 py-2 rounded-lg text-base font-medium text-slate-700 hover:bg-teal-50 hover:text-teal-600"
           >
-            About Doctor
+            About Us
+          </Link>
+          <Link
+            href="/reviews"
+            onClick={() => setIsMobileMenuOpen(false)}
+            className="block px-3 py-2 rounded-lg text-base font-medium text-slate-700 hover:bg-teal-50 hover:text-teal-600"
+          >
+            Reviews
           </Link>
           <Link
             href="/admin"

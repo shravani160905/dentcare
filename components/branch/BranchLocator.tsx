@@ -12,6 +12,7 @@ import {
   CheckCircle2,
   Camera,
   X,
+  MessageCircle,
 } from "lucide-react";
 
 interface BranchPhoto {
@@ -29,6 +30,7 @@ interface BranchInfo {
   eveningHours: string;
   daysOpen: string;
   phone: string;
+  whatsappRaw: string;
   mapEmbedUrl: string;
   directionsUrl: string;
   photos: BranchPhoto[];
@@ -39,18 +41,19 @@ const MULUND_BRANCHES: BranchInfo[] = [
   {
     id: "shreeji",
     name: "Shreeji Avenue Branch",
-    badge: "Branch 2 • Near Mulund East Station",
+    badge: "Branch 01 • Mahatma Phule Road",
     address:
-      "Shop No. 4, Shreeji Avenue, Mahatma Phule Road, Mulund East, Mumbai 400081",
-    landmark: "2 mins walk from Mulund East Railway Station",
-    morningHours: "10:00 AM – 1:30 PM",
-    eveningHours: "5:30 PM – 9:00 PM",
-    daysOpen: "Monday – Saturday (Sunday by Prior Appointment)",
-    phone: "+91 93728 91600",
+      "Shop no. 6, Shreeji Avenue-1, Mahatma Phule Road, Mulund (E), Mumbai 400081",
+    landmark: "Mahatma Phule Road, Mulund East",
+    morningHours: "10:00 AM – 01:00 PM",
+    eveningHours: "06:00 PM – 09:00 PM",
+    daysOpen: "Monday – Saturday (Sunday by Appointment)",
+    phone: "+91 70210 36478",
+    whatsappRaw: "917021036478",
     mapEmbedUrl:
-      "https://www.google.com/maps?q=Shreeji+Avenue,+Mulund+East,+Mumbai+400081&output=embed",
+      "https://www.google.com/maps?q=Shreeji+Avenue,+Mahatma+Phule+Road,+Mulund+East,+Mumbai+400081&output=embed",
     directionsUrl:
-      "https://www.google.com/maps/search/?api=1&query=Shreeji+Avenue+Mulund+East+Mumbai+400081",
+      "https://www.google.com/maps/search/?api=1&query=Shop+no+6+Shreeji+Avenue+1+Mahatma+Phule+Road+Mulund+East+Mumbai+400081",
     photos: [
       {
         src: "/images/b2ex1.jpeg",
@@ -77,7 +80,7 @@ const MULUND_BRANCHES: BranchInfo[] = [
         caption: "Patient Consultation & Care Area",
       },
       {
-        src: "/images/b2in5.jpeg  ",
+        src: "/images/b2in5.jpeg",
         caption: "Comprehensive Clinical Setup",
       },
     ],
@@ -90,17 +93,19 @@ const MULUND_BRANCHES: BranchInfo[] = [
   {
     id: "sajjan",
     name: "Sajjan Wadi Branch",
-    badge: "Branch 1 • Neighborhood Care Center",
-    address: "Sajjan Wadi, Chafekar Bandhu Marg, Mulund East, Mumbai 400081",
-    landmark: "Near ITI Gate & Hari Om Nagar Road, Mulund East",
-    morningHours: "10:00 AM – 1:30 PM",
-    eveningHours: "5:30 PM – 9:00 PM",
-    daysOpen: "Monday – Saturday (Sunday by Prior Appointment)",
+    badge: "Branch 02 • Next to ITI Gate",
+    address:
+      "Shop no. 1, Shopper's Paradise Co-op. Premises Society, Chaphekar Bandhu Marg, Next to ITI Gate, Mulund (E), Mumbai 400081",
+    landmark: "Next to ITI Gate, Chaphekar Bandhu Marg",
+    morningHours: "10:00 AM – 01:00 PM",
+    eveningHours: "06:00 PM – 09:00 PM",
+    daysOpen: "Monday – Saturday (Sunday by Appointment)",
     phone: "+91 93728 91600",
+    whatsappRaw: "919372891600",
     mapEmbedUrl:
-      "https://www.google.com/maps?q=Sajjan+Wadi,+Mulund+East,+Mumbai+400081&output=embed",
+      "https://www.google.com/maps?q=Shoppers+Paradise+Chaphekar+Bandhu+Marg+Next+to+ITI+Gate+Mulund+East+Mumbai+400081&output=embed",
     directionsUrl:
-      "https://www.google.com/maps/search/?api=1&query=Sajjan+Wadi+Mulund+East+Mumbai+400081",
+      "https://maps.app.goo.gl/jqim4cgzUR6WbpTu5",
     photos: [
       {
         src: "/images/b1exterior2.jpeg",
@@ -148,7 +153,7 @@ export default function BranchLocator({ onBookBranch }: BranchLocatorProps) {
             Two Convenient Mulund East Locations
           </span>
           <h1 className="text-3xl sm:text-4xl lg:text-5xl font-extrabold text-slate-900 tracking-tight">
-            Our Clinic <span className="text-teal-600">Branches & Timings</span>
+            Our Clinic <span className="text-teal-600">Branches &amp; Timings</span>
           </h1>
           <p className="text-slate-600 text-base sm:text-lg">
             Visit Dr. Salaskar’s Dental Clinic at either of our Mulund East centers for personalized, stress-free dental care.
@@ -202,6 +207,30 @@ export default function BranchLocator({ onBookBranch }: BranchLocatorProps) {
                     Landmark: {activeBranch.landmark}
                   </p>
                 </div>
+              </div>
+
+              {/* Direct Branch Phone Pill */}
+              <div className="flex items-center justify-between gap-3 px-4 py-3 rounded-2xl bg-slate-50 border border-slate-100">
+                <div className="flex items-center gap-2.5">
+                  <Phone className="w-4 h-4 text-teal-600 shrink-0" />
+                  <a
+                    href={`tel:${activeBranch.phone.replace(/\s+/g, "")}`}
+                    className="text-sm font-extrabold text-slate-900 hover:text-teal-700"
+                  >
+                    {activeBranch.phone}
+                  </a>
+                </div>
+                <a
+                  href={`https://wa.me/${activeBranch.whatsappRaw}?text=${encodeURIComponent(
+                    `Hello Dr. Salaskar's Dental Clinic (${activeBranch.name}), I would like to book an appointment.`
+                  )}`}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="inline-flex items-center gap-1 text-xs font-bold text-emerald-700 bg-emerald-50 hover:bg-emerald-100 border border-emerald-200 px-3 py-1.5 rounded-xl transition-colors"
+                >
+                  <MessageCircle className="w-3.5 h-3.5" />
+                  <span>WhatsApp</span>
+                </a>
               </div>
 
               {/* OPD Timings Card */}

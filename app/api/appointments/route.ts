@@ -1,6 +1,7 @@
 // app/api/appointments/route.ts
 import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
+import { validateAppointmentForm } from "@/lib/validation";
 
 // GET /api/appointments?branch=...&date=...
 export async function GET(req: NextRequest) {
@@ -32,25 +33,25 @@ export async function GET(req: NextRequest) {
 export async function POST(req: NextRequest) {
   try {
     const body = await req.json();
-    const {
-      patientName,
-      phone,
-      email,
-      branch,
-      treatment,
-      date,
-      timeSlot,
-      source = "Online Patient",
-      status,
-      notes,
-    } = body;
+    const isStaff = body.source === "Staff / Doctor";
 
-    if (!patientName || !phone || !branch || !treatment || !date || !timeSlot) {
+    // Server-side validation
+    const validation = validateAppointmentForm(body, {
+      allowPastDate: isStaff,
+    });
+
+    if (!validation.isValid || !validation.sanitized) {
+      const firstError =
+        Object.values(validation.errors)[0] ||
+        "Please check your form details and try again.";
       return NextResponse.json(
-        { error: "Please fill in all required appointment fields." },
+        { error: firstError, fieldErrors: validation.errors },
         { status: 400 }
       );
     }
+
+    const { patientName, phone, branch, treatment, date, timeSlot, notes } =
+      validation.sanitized;
 
     // Server-side double-booking check for the same branch, date & time slot
     const existingSlot = await prisma.appointment.findFirst({
@@ -72,22 +73,21 @@ export async function POST(req: NextRequest) {
     }
 
     const bookingCode = `SDC-${Math.floor(100000 + Math.random() * 900000)}`;
-    const defaultStatus =
-      status || (source === "Staff / Doctor" ? "Confirmed" : "Pending");
+    const defaultStatus = body.status || (isStaff ? "Confirmed" : "Pending");
 
     const appointment = await prisma.appointment.create({
       data: {
         bookingCode,
-        patientName: String(patientName).trim(),
-        phone: String(phone).trim(),
-        email: email ? String(email).trim() : null,
+        patientName,
+        phone,
+        email: body.email ? String(body.email).trim() : null,
         branch,
         treatment,
         date,
         timeSlot,
-        source,
+        source: isStaff ? "Staff / Doctor" : "Online Patient",
         status: defaultStatus,
-        notes: notes ? String(notes).trim() : null,
+        notes: notes || null,
       },
     });
 

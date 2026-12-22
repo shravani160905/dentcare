@@ -39,7 +39,7 @@ export default function Home() {
               href="/treatments"
               className="shrink-0 inline-flex items-center gap-2 bg-teal-500 hover:bg-teal-400 text-slate-950 font-bold text-sm sm:text-base px-7 py-4 rounded-xl shadow-lg transition-all transform hover:-translate-y-0.5"
             >
-              <span>Explore Treatments & 3D Tooth</span>
+              <span>Explore Treatments &amp; 3D Tooth</span>
               <ArrowRight className="w-5 h-5" />
             </Link>
           </div>
